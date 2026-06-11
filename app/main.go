@@ -256,6 +256,9 @@ func parseQuestions(data []byte) []question {
 			q.qName = qName
 			ques = append(ques, *q)
 			idx = idx + len(qName) + 4
+			if len(data) <= idx {
+				break
+			}
 		}
 	}
 	return ques
