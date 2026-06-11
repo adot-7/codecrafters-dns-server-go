@@ -385,11 +385,14 @@ func main() {
 				defer resCon.Close()
 				resCon.WriteToUDP(query, resAddr)
 				buf := make([]byte, 512)
-				_, _, err = resCon.ReadFromUDP(buf)
+				size, addr, err := resCon.ReadFromUDP(buf)
 				if err != nil {
 					fmt.Println("Error receiving data:", err)
 					break
 				}
+				buf = buf[:size]
+				fmt.Printf("Received %d bytes from %s: %v\n", size, addr, buf)
+
 				answer = append(answer, buf...)
 			}
 			query = append(query, answer...)
