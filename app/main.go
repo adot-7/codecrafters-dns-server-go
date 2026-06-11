@@ -116,10 +116,10 @@ func (q *question) setTestValues() {
 
 func (a *answer) setTestValues() {
 	a.aName = append(a.aName, labelize("codecrafters.io")...)
-	binary.BigEndian.AppendUint16(a.aType, 1)
-	binary.BigEndian.AppendUint16(a.aClass, 1)
-	binary.BigEndian.AppendUint16(a.ttl, 69)
-	binary.BigEndian.AppendUint16(a.rdLength, 4)
+	binary.BigEndian.PutUint16(a.aType, 1)
+	binary.BigEndian.PutUint16(a.aClass, 1)
+	binary.BigEndian.PutUint16(a.ttl, 69)
+	binary.BigEndian.PutUint16(a.rdLength, 4)
 	a.rData = append(a.rData, []byte("8888")...)
 }
 
@@ -152,6 +152,7 @@ func (a *answer) convertByte() []byte {
 	tmp = append(tmp, a.ttl...)
 	tmp = append(tmp, a.rdLength...)
 	tmp = append(tmp, a.rData...)
+	fmt.Printf("%v\n", tmp)
 	return tmp
 }
 func main() {
