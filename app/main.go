@@ -281,7 +281,7 @@ func parseQuestions(data []byte) []question {
 			label := getQName(data, offset)
 			buf.Write(label)
 			fmt.Printf("Current at idx:%d and label: %v\n", idx, label)
-			idx = idx + 1 // since the offset is 14 bits and the first two bits were pointer indicator, 16 bits = 2 bytes
+			idx = idx + 2 // since the offset is 14 bits and the first two bits were pointer indicator, 16 bits = 2 bytes
 			continue
 		}
 		if data[idx] == 0 {
