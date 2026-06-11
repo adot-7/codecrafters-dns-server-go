@@ -402,7 +402,7 @@ func main() {
 
 				// answerBuf[]
 
-				fmt.Println("Current iteration answer only:", answerBuf)
+				// fmt.Println("Current iteration answer only:", answerBuf)
 				answerBuf = make([]byte, 512)
 			}
 			if len(fResponse) == 12 {
