@@ -284,7 +284,7 @@ func parseQuestions(data []byte) []question {
 			idx = idx + 2 // since the offset is 14 bits and the first two bits were pointer indicator, 16 bits = 2 bytes
 		}
 		if data[idx] == 0 {
-			fmt.Printf("NULL DETECTED:%v at index: %d\n", data[idx], idx)
+			fmt.Printf("NULL DETECTED:%v at index: %d\n", data, idx)
 
 			qName := append([]byte(nil), buf.Bytes()...)
 			buf.Reset()
