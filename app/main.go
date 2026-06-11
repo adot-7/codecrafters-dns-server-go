@@ -293,8 +293,8 @@ func parseQuestions(data []byte) []question {
 			q := initQuestion()
 			// q.setTestValues()
 			q.qName = qName
-			q.qType = data[idx+1 : idx+3]
-			q.qClass = data[idx+3 : idx+5]
+			q.qType = data[idx : idx+2]
+			q.qClass = data[idx+2 : idx+4]
 			ques = append(ques, *q)
 			idx = idx + 5
 			continue
