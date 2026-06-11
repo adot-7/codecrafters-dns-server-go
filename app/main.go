@@ -370,6 +370,7 @@ func main() {
 			var answer []byte
 			binary.BigEndian.PutUint16(hdr.qdCount, 1)
 			query := hdr.convertByte()
+
 			for i := range binary.BigEndian.Uint16(hdr.qdCount) {
 				query = append(query, questionSlice[i].convertByte()...)
 				resAddr, err := net.ResolveUDPAddr("udp", *resolver)
@@ -383,7 +384,10 @@ func main() {
 					return
 				}
 				defer resCon.Close()
-				resCon.WriteToUDP(query, resAddr)
+				_, err = resCon.WriteToUDP(query, resAddr)
+				if err != nil {
+					fmt.Println("Failed to send response:", err)
+				}
 				buf := make([]byte, 512)
 				size, addr, err := resCon.ReadFromUDP(buf)
 				if err != nil {
