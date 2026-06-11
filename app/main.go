@@ -376,13 +376,14 @@ func main() {
 					fmt.Println("Failed to send query:", err)
 					return
 				}
-				buf = make([]byte, 512)
 				_, err = resCon.Read(answerBuf)
 				if err != nil {
 					fmt.Println("Failed to read response from resolver:", err)
 					return
 				}
+				answerBuf = answerBuf[len(query):]
 				fmt.Println("Cumulative Response:", string(buf))
+
 			}
 			hdr := initHeader()
 			hdr.setTestValues()
