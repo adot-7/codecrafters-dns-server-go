@@ -376,11 +376,12 @@ func main() {
 					fmt.Println("Failed to send query:", err)
 					return
 				}
-				_, err = resCon.Read(answerBuf)
+				sz, err := resCon.Read(answerBuf)
 				if err != nil {
 					fmt.Println("Failed to read response from resolver:", err)
 					return
 				}
+				answerBuf = answerBuf[:sz]
 				answerBuf = answerBuf[len(query):]
 				fmt.Println("Cumulative Response:", string(buf))
 
