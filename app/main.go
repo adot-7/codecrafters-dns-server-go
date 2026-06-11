@@ -237,10 +237,10 @@ func parseQuestions(data []byte) []question {
 	for {
 		if (data[idx]>>6)&3 == 3 { //means 11XXXXXX
 			fmt.Printf("POINTER DETECTED:%08b at index: %d\n", data[idx], idx)
-			offset := int16(data[idx])&63<<8 | int16(data[idx+1]) // data[idx]&63 gives all bits except first two, left shift by 8 to make space for next 8 bits
+			offset := int(data[idx])&63<<8 | int(data[idx+1]) // data[idx]&63 gives all bits except first two, left shift by 8 to make space for next 8 bits
 			//the offset is from the start of message, 0 pointing to ID of header. So we haev to add 12 to it to get it from start of data.
-			offset = offset + 12
-			qName := getQName(data, int(offset))
+			offset = offset - 12
+			qName := getQName(data, offset)
 			q := initQuestion()
 			q.setTestValues()
 			q.qName = qName
