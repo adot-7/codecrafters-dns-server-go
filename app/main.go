@@ -406,7 +406,7 @@ func main() {
 				answerBuf = make([]byte, 512)
 			}
 			if len(fResponse) == 12 {
-				fmt.Printf("RESPONSE FINAL: %v\n", fResponse[:12])
+				// fmt.Printf("RESPONSE FINAL: %v\n", fResponse[:12])
 				_, err = udpConn.WriteToUDP(fResponse[:12], source)
 				if err != nil {
 					fmt.Println("Failed to send response:", err)
