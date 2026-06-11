@@ -277,6 +277,7 @@ func cookAnswers(questionSlice []question) []answer {
 		a.aName = q.qName
 		answerSlice = append(answerSlice, *a)
 	}
+	fmt.Printf("Appended Q:%08b\n", answerSlice)
 	return answerSlice
 }
 
