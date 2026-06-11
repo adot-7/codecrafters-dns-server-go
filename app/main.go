@@ -383,7 +383,7 @@ func main() {
 				}
 				answerBuf = answerBuf[:sz]
 				answerBuf = answerBuf[len(query):]
-				fmt.Println("Cumulative Response:", string(buf))
+				fmt.Println("Cumulative Response:", answerBuf)
 
 			}
 			hdr := initHeader()
