@@ -378,24 +378,24 @@ func main() {
 					fmt.Println("Failed to resolve UDP address:", err)
 					return
 				}
-				resCon, err := net.ListenUDP("udp", resAddr)
+				resCon, _ := net.DialUDP("udp", nil, resAddr)
 				if err != nil {
 					fmt.Println("Failed to bind to address:", err)
 					return
 				}
 				defer resCon.Close()
-				_, err = resCon.WriteToUDP(query, resAddr)
+				_, err = resCon.Write(query)
 				if err != nil {
 					fmt.Println("Failed to send response:", err)
 				}
 				buf := make([]byte, 512)
-				size, addr, err := resCon.ReadFromUDP(buf)
+				sz, err := resCon.Read(buf)
 				if err != nil {
 					fmt.Println("Error receiving data:", err)
 					break
 				}
-				buf = buf[:size]
-				fmt.Printf("Received %d bytes from %s: %v\n", size, addr, buf)
+				buf = buf[:sz]
+				fmt.Printf("Received %d bytes from %s: %v\n", size, resAddr, buf)
 
 				answer = append(answer, buf...)
 			}
