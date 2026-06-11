@@ -266,8 +266,8 @@ func parseQuestions(data []byte) []question {
 	// }
 	ques := make([]question, 0)
 	idx := 0
-	var buf bytes.Buffer
 	for {
+		var buf bytes.Buffer
 		if len(data) <= idx {
 			break
 		}
