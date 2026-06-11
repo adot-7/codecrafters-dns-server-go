@@ -43,7 +43,10 @@ func (head *header) setTestValues() {
 }
 
 func (head *header) convertByte() []byte {
-	tmp := make([]byte, 12)
+	// make([]byte,x) actually creates a byte slice of prefilled zero values for x elements.
+	// doing append on make([]byte,x) will actually append AFTER those x times zero values.
+	// FIX is to set the capacity and not value OR just make([]byte, 0) and append. append will take care of reallocating slice size
+	tmp := make([]byte, 0)
 	tmp = append(tmp, head.id...)
 	tmp = append(tmp, head.headerFlags...)
 	tmp = append(tmp, head.qdCount...)
@@ -82,7 +85,9 @@ func main() {
 		// Create an empty response
 		res := initHeader()
 		res.setTestValues()
+		fmt.Printf("%v\n", res)
 		response := res.convertByte()
+		fmt.Printf("%v\n", response)
 
 		_, err = udpConn.WriteToUDP(response, source)
 		if err != nil {
