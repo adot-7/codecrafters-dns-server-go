@@ -372,6 +372,7 @@ func main() {
 				query := receivedHeader.convertByte()
 
 				query = append(query, questionSlice[i].convertByte()...)
+				fmt.Println("query to resolver:", query)
 				_, err := resCon.Write(query)
 				if err != nil {
 					fmt.Println("Failed to send query:", err)
@@ -382,7 +383,7 @@ func main() {
 					fmt.Println("Failed to read response from resolver:", err)
 					return
 				}
-				fmt.Println("Initial Response from resolver:", answerBuf[:sz])
+				fmt.Println("Initial Response from resolver:", answerBuf[:sz+1])
 				answerBuf = answerBuf[:sz]
 				if len(answerBuf) > len(query) {
 					answerBuf = answerBuf[len(query):]
