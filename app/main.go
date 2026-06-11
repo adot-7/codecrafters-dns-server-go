@@ -227,7 +227,7 @@ func getQName(data []byte, offset int) []byte {
 	for i, b := range data[offset:] {
 		if b == 0 {
 			fmt.Printf("Current at i:%d offset:%d of value %v\n", i, offset, b)
-			return data[offset : offset+i]
+			return data[offset : offset+i+1]
 		}
 	}
 	return nil
