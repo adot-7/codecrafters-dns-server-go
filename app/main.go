@@ -225,7 +225,7 @@ func setAnswerResponse(a *answer, receivedQuestion *question) {
 func getQName(data []byte, offset int) []byte {
 	for i, b := range data[offset:] {
 		if b == 0 {
-			return data[offset : i+1]
+			return data[offset : offset+i+1]
 		}
 	}
 	return nil
