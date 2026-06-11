@@ -366,7 +366,7 @@ func main() {
 				fmt.Println("Failed to resolve UDP address:", err)
 				return
 			}
-			answerBuf := make([]byte, 512)
+			answerBuf := make([]byte, 1024)
 			for i := range len(questionSlice) {
 				query := receivedHeader.convertByte()
 
@@ -390,6 +390,8 @@ func main() {
 			hdr.setTestValues()
 			hdr.id = receivedHeader.id
 			setHeaderResponse(hdr, receivedHeader)
+			binary.BigEndian.PutUint16(hdr.qdCount, uint16(len(questionSlice)))
+			binary.BigEndian.PutUint16(hdr.anCount, uint16(len(questionSlice)))
 			response := hdr.convertByte()
 			for _, q := range questionSlice {
 				response = append(response, q.convertByte()...)
