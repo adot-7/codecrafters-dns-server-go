@@ -403,7 +403,7 @@ func main() {
 			for _, q := range questionSlice {
 				response = append(response, q.convertByte()...)
 			}
-			response = append(response, fResponse......)
+			response = append(response, fResponse...)
 			fmt.Printf("RESPONSE FINAL: %v\n", response)
 			_, err = udpConn.WriteToUDP(response, source)
 			if err != nil {
