@@ -194,23 +194,23 @@ func setHeaderResponse(hdr *header, receivedHdr *header) {
 		headerFlags[1] & 100 = 100 (4: not implemented)
 
 	*/
-	fmt.Printf("received flags[first byte] of header: %08b\n", receivedHdr.headerFlags[0])
+	// fmt.Printf("received flags[first byte] of header: %08b\n", receivedHdr.headerFlags[0])
 	opcode := (receivedHdr.headerFlags[0] >> 3) & 15
-	fmt.Printf("OPCODE:%08b\n", opcode)
+	// fmt.Printf("OPCODE:%08b\n", opcode)
 	rd := receivedHdr.headerFlags[0] & 1
-	fmt.Printf("RD:%08b\n", rd)
+	// fmt.Printf("RD:%08b\n", rd)
 	opcode = opcode << 3
-	fmt.Printf("OPCODE SHIFTED:%08b\n", opcode)
+	// fmt.Printf("OPCODE SHIFTED:%08b\n", opcode)
 	if opcode == 0 {
 		hdr.headerFlags[1] = 0
 	} else {
 		hdr.headerFlags[1] = hdr.headerFlags[1] | 4
 	}
-	fmt.Printf("our updated header flags(second byte):%08b\n", hdr.headerFlags[1])
+	// fmt.Printf("our updated header flags(second byte):%08b\n", hdr.headerFlags[1])
 	opcodeRD := opcode | rd
-	fmt.Printf("OPCODE + RD:%08b\n", opcodeRD)
+	// fmt.Printf("OPCODE + RD:%08b\n", opcodeRD)
 	opcodeRD = opcodeRD | 128
-	fmt.Printf("OPCODE + RD | 128:%08b\n", opcodeRD)
+	// fmt.Printf("OPCODE + RD | 128:%08b\n", opcodeRD)
 	hdr.headerFlags[0] = opcodeRD
 }
 
@@ -276,8 +276,8 @@ func cookAnswers(questionSlice []question) []answer {
 		a.setTestValues()
 		a.aName = q.qName
 		answerSlice = append(answerSlice, *a)
+		fmt.Printf("Appended A:%08b\n", a)
 	}
-	fmt.Printf("Appended Q:%08b\n", answerSlice)
 	return answerSlice
 }
 
@@ -309,7 +309,7 @@ func main() {
 		receivedHeader := parseHeader(receivedData)
 		receivedQuestion := receivedData[12:]
 		fmt.Printf("Received %d bytes from %s: %08b\n", size, source, receivedData)
-		fmt.Printf("Question: %08b\n", receivedQuestion)
+		fmt.Printf("Question bytes: %d\n", len(receivedQuestion))
 
 		// Create an empty response
 		hdr := initHeader()
