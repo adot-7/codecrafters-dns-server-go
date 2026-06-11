@@ -181,13 +181,16 @@ func setHeaderResponse(hdr *header, receivedHdr *header) {
 		OPCODE00RD | 10000000 = 1OPCODE00RD
 
 		incase want to change RCODE,
-		headerFlags[1] & 0 = 0 (0: no error)
+		headerFlags[1] & 0 = 0 (0: if OPCODE 0)
 		headerFlags[1] & 100 = 100 (4: not implemented)
 
 	*/
 	opcode := (receivedHdr.headerFlags[0] >> 3) & 15
 	rd := receivedHdr.headerFlags[0] & 1
 	opcode = opcode << 3
+	if opcode == 0 {
+		hdr.headerFlags[1] = 0
+	}
 	opcodeRD := opcode | rd
 	opcodeRD = opcodeRD | 128
 	hdr.headerFlags[0] = opcodeRD
