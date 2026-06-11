@@ -297,7 +297,7 @@ func parseQuestions(data []byte) []question {
 		}
 		fmt.Printf("NORMAL LABEL:%v at index: %d\n", data[idx], idx)
 
-		label := getQName(data, idx)
+		label := extractLabel(data, idx)
 		buf.Write(label)
 		idx = idx + len(label)
 	}
