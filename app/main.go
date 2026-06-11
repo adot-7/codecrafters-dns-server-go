@@ -282,19 +282,26 @@ func parseQuestions(data []byte) []question {
 			buf.Write(label)
 			fmt.Printf("Current at idx:%d and label: %v\n", idx, label)
 			idx = idx + 2 // since the offset is 14 bits and the first two bits were pointer indicator, 16 bits = 2 bytes
-			continue
 		}
 		if data[idx] == 0 {
 			fmt.Printf("NULL DETECTED:%v at index: %d\n", data[idx], idx)
 
 			qName := append([]byte(nil), buf.Bytes()...)
 			buf.Reset()
+			if qName[len(qName)-1] == 0 {
+				q := initQuestion()
+				q.qName = qName
+				q.qType = data[idx : idx+2]
+				q.qClass = data[idx+2 : idx+4]
+				ques = append(ques, *q)
+				idx = idx + 5
+				continue
+			}
 			qName = append(qName, data[idx])
 			q := initQuestion()
-			// q.setTestValues()
 			q.qName = qName
-			q.qType = data[idx : idx+2]
-			q.qClass = data[idx+2 : idx+4]
+			q.qType = data[idx+1 : idx+3]
+			q.qClass = data[idx+3 : idx+5]
 			ques = append(ques, *q)
 			idx = idx + 5
 			continue
