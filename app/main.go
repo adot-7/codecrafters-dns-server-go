@@ -192,7 +192,7 @@ func setHeaderResponse(hdr *header, receivedHdr *header) {
 	fmt.Printf("RD:%08b\n", rd)
 	opcode = opcode << 3
 	fmt.Printf("OPCODE SHIFTED:%08b\n", opcode)
-	if opcode == 0 {
+	if opcode != 0 {
 		hdr.headerFlags[1] = 0
 	} else {
 		hdr.headerFlags[1] = hdr.headerFlags[1] & 4
