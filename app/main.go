@@ -308,7 +308,7 @@ func main() {
 		receivedData := buf[:size]
 		receivedHeader := parseHeader(receivedData)
 		receivedQuestion := receivedData[12:]
-		fmt.Printf("Received %d bytes from %s: %08b\n", size, source, receivedData)
+		fmt.Printf("Received %d bytes from %s: %v\n", size, source, receivedData)
 		fmt.Printf("Question bytes: %d\n", len(receivedQuestion))
 
 		// Create an empty response
@@ -333,7 +333,7 @@ func main() {
 
 		}
 		// response = append(response, ans.convertByte()...)
-		fmt.Printf("%08b\n", response)
+		fmt.Printf("%v\n", response)
 
 		_, err = udpConn.WriteToUDP(response, source)
 		if err != nil {
