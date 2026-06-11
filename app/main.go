@@ -10,10 +10,11 @@ import (
 type header struct { // byte is same as uint8
 	id          []byte //16 bits, 1 byte is 8 bit unsigned int (uint8), so it should be 2 bytes
 	headerFlags []byte //16 bits, has QR, OPCODE, AA, TC, RD, RA, Z, RCODE
-	qdCount     []byte //16 bits, number of question entries
-	anCount     []byte //16 bits, number of answer resource records(RR)
-	nsCount     []byte //16 bits, number of name server RR
-	arCount     []byte //16 bits, number of additional entries
+	// headerFlags >> 16
+	qdCount []byte //16 bits, number of question entries
+	anCount []byte //16 bits, number of answer resource records(RR)
+	nsCount []byte //16 bits, number of name server RR
+	arCount []byte //16 bits, number of additional entries
 }
 
 type question struct {
@@ -152,8 +153,44 @@ func (a *answer) convertByte() []byte {
 	tmp = append(tmp, a.ttl...)
 	tmp = append(tmp, a.rdLength...)
 	tmp = append(tmp, a.rData...)
-	fmt.Printf("%v\n", tmp)
+	// fmt.Printf("%v\n", tmp)
 	return tmp
+}
+
+func parseResponseHeader(data []byte) *header {
+	return &header{
+		id:          data[:2],
+		headerFlags: data[2:4],
+		qdCount:     data[4:6],
+		anCount:     data[6:8],
+		nsCount:     data[8:10],
+		arCount:     data[10:12],
+	}
+}
+
+func setHeaderResponse(hdr *header, receivedHdr *header) {
+	/*
+		100: 4
+		1111: 15
+		10000000: 2^7 = 128
+		hF = headerFlags[0]
+		(hF>>3)&1111 = OPCODE
+		(hF&1) = RD
+		OPCODE << 3 = OPCODE000
+		OPCODE000 | RD = OPCODE00RD
+		OPCODE00RD | 10000000 = 1OPCODE00RD
+
+		incase want to change RCODE,
+		headerFlags[1] & 0 = 0 (0: no error)
+		headerFlags[1] & 100 = 100 (4: not implemented)
+
+	*/
+	opcode := (receivedHdr.headerFlags[0] >> 3) & 15
+	rd := receivedHdr.headerFlags[0] & 1
+	opcode = opcode << 3
+	opcodeRD := opcode | rd
+	opcodeRD = opcodeRD | 128
+	hdr.headerFlags[0] = opcodeRD
 }
 func main() {
 	// labelize("google.com")
@@ -179,12 +216,14 @@ func main() {
 			break
 		}
 
-		receivedData := string(buf[:size])
-		fmt.Printf("Received %d bytes from %s: %s\n", size, source, receivedData)
-
+		receivedData := buf[:size]
+		fmt.Printf("Received %d bytes from %s: %v\n", size, source, receivedData)
+		receivedHeader := parseResponseHeader(receivedData)
 		// Create an empty response
 		hdr := initHeader()
 		hdr.setTestValues()
+		hdr.id = receivedHeader.id
+		setHeaderResponse(hdr, receivedHeader)
 		ques := initQuestion()
 		ques.setTestValues()
 		ans := initAnswer()
@@ -192,7 +231,7 @@ func main() {
 		response := hdr.convertByte()
 		response = append(response, ques.convertByte()...)
 		response = append(response, ans.convertByte()...)
-		// fmt.Printf("%v\n", response)
+		fmt.Printf("%v\n", response)
 
 		_, err = udpConn.WriteToUDP(response, source)
 		if err != nil {
