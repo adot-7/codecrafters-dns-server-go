@@ -226,7 +226,8 @@ func setAnswerResponse(a *answer, receivedQuestion *question) {
 func getQName(data []byte, offset int) []byte {
 	for i, b := range data[offset:] {
 		if b == 0 {
-			return data[offset : offset+i]
+			fmt.Printf("Current at %d of value %v\n", i, b)
+			return data[offset : offset+i-1]
 		}
 	}
 	return nil
