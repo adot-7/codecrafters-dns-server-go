@@ -274,19 +274,18 @@ func parseQuestions(data []byte) []question {
 			break
 		}
 		if (data[idx]>>6)&3 == 3 { //means 11XXXXXX
-			// fmt.Printf("POINTER DETECTED:%v at index: %d\n", data[idx], idx)
+			fmt.Printf("POINTER DETECTED:%v at index: %d\n", data[idx], idx)
 			offset := int(data[idx])&63<<8 | int(data[idx+1]) // data[idx]&63 gives all bits except first two, left shift by 8 to make space for next 8 bits
 			//the offset is from the start of message, 0 pointing to ID of header. So we haev to add 12 to it to get it from start of data.
 			offset = offset - 12
 			label := getQName(data, offset)
 			buf.Write(label)
 			fmt.Printf("Current at idx:%d and label: %v\n", idx, label)
-
 			idx = idx + 1 // since the offset is 14 bits and the first two bits were pointer indicator, 16 bits = 2 bytes
 			continue
 		}
 		if data[idx] == 0 {
-			// fmt.Printf("NULL DETECTED:%v at index: %d\n", data[idx], idx)
+			fmt.Printf("NULL DETECTED:%v at index: %d\n", data[idx], idx)
 
 			qName := append([]byte(nil), buf.Bytes()...)
 			buf.Reset()
@@ -300,7 +299,7 @@ func parseQuestions(data []byte) []question {
 			idx = idx + 5
 			continue
 		}
-		// fmt.Printf("NORMAL LABEL:%v at index: %d\n", data[idx], idx)
+		fmt.Printf("NORMAL LABEL:%v at index: %d\n", data[idx], idx)
 
 		label := extractLabel(data, idx)
 		buf.Write(label)
