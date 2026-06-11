@@ -366,7 +366,7 @@ func main() {
 				fmt.Println("Failed to resolve UDP address:", err)
 				return
 			}
-			answerBuf := make([]byte, 512)
+			answerBuf := make([]byte, 2048)
 			for i := range len(questionSlice) {
 				query := receivedHeader.convertByte()
 
@@ -382,7 +382,7 @@ func main() {
 					return
 				}
 				answerBuf = answerBuf[:sz]
-				// answerBuf = answerBuf[len(query):]
+				answerBuf = answerBuf[len(query):]
 				fmt.Println("Cumulative Response:", answerBuf)
 			}
 			hdr := initHeader()
