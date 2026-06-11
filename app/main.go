@@ -49,7 +49,7 @@ func labelize(domainName string) []byte {
 	result = append(result, buf.Bytes()...)
 	//append null byte at the end
 	result = append(result, byte(0))
-	fmt.Printf("Final QNAME: %v\n", result)
+	// fmt.Printf("Final QNAME: %v\n", result)
 	return result
 }
 
@@ -82,7 +82,7 @@ func (head *header) setTestValues() {
 	// arCount: 0
 	binary.BigEndian.PutUint16(head.id, 1234)
 	binary.BigEndian.PutUint16(head.headerFlags, 32768)
-	binary.BigEndian.PutUint16(head.qdCount, 0)
+	binary.BigEndian.PutUint16(head.qdCount, 1)
 	binary.BigEndian.PutUint16(head.anCount, 0)
 	binary.BigEndian.PutUint16(head.nsCount, 0)
 	binary.BigEndian.PutUint16(head.arCount, 0)
@@ -149,7 +149,7 @@ func main() {
 		ques.setTestValues()
 		response := hdr.convertByte()
 		response = append(response, ques.convertByte()...)
-		fmt.Printf("%v\n", response)
+		// fmt.Printf("%v\n", response)
 
 		_, err = udpConn.WriteToUDP(response, source)
 		if err != nil {
