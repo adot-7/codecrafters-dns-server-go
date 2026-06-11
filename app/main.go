@@ -366,8 +366,10 @@ func main() {
 				fmt.Println("Failed to resolve UDP address:", err)
 				return
 			}
-			answerBuf := make([]byte, 1024)
+			ansResp := make([]byte, 0)
+
 			for i := range len(questionSlice) {
+				answerBuf := make([]byte, 1024)
 				query := receivedHeader.convertByte()
 
 				query = append(query, questionSlice[i].convertByte()...)
@@ -388,6 +390,7 @@ func main() {
 				}
 
 				fmt.Println("Cumulative Response:", answerBuf)
+				ansResp = append(ansResp, answerBuf...)
 			}
 			hdr := initHeader()
 			hdr.setTestValues()
@@ -399,7 +402,7 @@ func main() {
 			for _, q := range questionSlice {
 				response = append(response, q.convertByte()...)
 			}
-			response = append(response, answerBuf...)
+			response = append(response, ansResp...)
 			fmt.Printf("RESPONSE FINAL: %v\n", response)
 			_, err = udpConn.WriteToUDP(response, source)
 			if err != nil {
