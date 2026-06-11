@@ -366,6 +366,7 @@ func main() {
 				fmt.Println("Failed to resolve UDP address:", err)
 				return
 			}
+			fResponse := make([]byte, 0)
 			answerBuf := make([]byte, 1024)
 			for i := range len(questionSlice) {
 				query := receivedHeader.convertByte()
@@ -386,6 +387,9 @@ func main() {
 				if len(answerBuf) > len(query) {
 					answerBuf = answerBuf[len(query):]
 				}
+				fResponse = append(fResponse, answerBuf...)
+				// answerBuf[12:]
+				// answerBuf[]
 
 				fmt.Println("Current iteration answer only:", answerBuf)
 			}
@@ -399,7 +403,7 @@ func main() {
 			for _, q := range questionSlice {
 				response = append(response, q.convertByte()...)
 			}
-			response = append(response, answerBuf...)
+			response = append(response, fResponse......)
 			fmt.Printf("RESPONSE FINAL: %v\n", response)
 			_, err = udpConn.WriteToUDP(response, source)
 			if err != nil {
