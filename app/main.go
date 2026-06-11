@@ -366,6 +366,7 @@ func main() {
 		binary.BigEndian.PutUint16(hdr.anCount, uint16(len(questionSlice)))
 		answerSlice := cookAnswers(questionSlice)
 		if *resolver != "" {
+			fmt.Println("Resolver:", *resolver)
 			var answer []byte
 			binary.BigEndian.PutUint16(hdr.qdCount, 1)
 			query := hdr.convertByte()
