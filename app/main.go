@@ -270,6 +270,7 @@ func parseQuestions(data []byte) []question {
 	var buf bytes.Buffer
 	for {
 		if len(data) <= idx {
+			fmt.Printf("Current at idx:%d breaking\n", idx)
 			break
 		}
 		if (data[idx]>>6)&3 == 3 { //means 11XXXXXX
