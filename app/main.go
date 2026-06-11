@@ -102,8 +102,8 @@ func (head *header) setTestValues() {
 	// arCount: 0
 	binary.BigEndian.PutUint16(head.id, 1234)
 	binary.BigEndian.PutUint16(head.headerFlags, 32768)
-	binary.BigEndian.PutUint16(head.qdCount, 1)
-	binary.BigEndian.PutUint16(head.anCount, 1)
+	binary.BigEndian.PutUint16(head.qdCount, 2)
+	binary.BigEndian.PutUint16(head.anCount, 2)
 	binary.BigEndian.PutUint16(head.nsCount, 0)
 	binary.BigEndian.PutUint16(head.arCount, 0)
 }
