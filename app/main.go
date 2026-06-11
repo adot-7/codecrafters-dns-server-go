@@ -357,6 +357,7 @@ func main() {
 		fmt.Printf("Question bytes: %d\n", len(receivedQuestion))
 		questionSlice := parseQuestions(receivedQuestion)
 		fmt.Printf("Parsed Questions: %d\n", questionSlice)
+
 		if *resolver != "" {
 			binary.BigEndian.PutUint16(receivedHeader.qdCount, 1)
 			fmt.Println("Resolver:", *resolver)
@@ -383,16 +384,17 @@ func main() {
 					fmt.Println("Failed to read response from resolver:", err)
 					return
 				}
-				fmt.Println("Initial Response from resolver:", answerBuf[:sz+1])
+				fmt.Println("Initial Response from resolver:", answerBuf[:sz])
 				answerBuf = answerBuf[:sz]
 				if len(answerBuf) > len(query) {
 					answerBuf = answerBuf[len(query):]
 				}
 				fResponse = append(fResponse, answerBuf...)
-				// answerBuf[12:]
+
 				// answerBuf[]
 
 				fmt.Println("Current iteration answer only:", answerBuf)
+				answerBuf = make([]byte, 512)
 			}
 			hdr := initHeader()
 			hdr.setTestValues()
