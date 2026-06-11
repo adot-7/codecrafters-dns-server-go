@@ -167,7 +167,9 @@ func parseHeader(data []byte) *header {
 		arCount:     data[10:12],
 	}
 }
-func parseQuestion(data []byte) *question {
+
+func parseSingleQuestion(data []byte) *question {
+	//works if only one question in query packet
 	return &question{
 		qName:  data[12 : len(data)-4], // first 12 bytes is header, last 4 bytes is qType and qClass
 		qType:  data[len(data)-4 : len(data)-2],
@@ -220,6 +222,56 @@ func setAnswerResponse(a *answer, receivedQuestion *question) {
 	a.aName = receivedQuestion.qName
 }
 
+func getQName(data []byte, offset int) []byte {
+	for i, b := range data[offset:] {
+		if b == 0 {
+			return data[offset : i+1]
+		}
+	}
+	return nil
+}
+
+func parseQuestions(data []byte) []question {
+	ques := make([]question, 0)
+	idx := 0
+	for {
+		if (data[idx]>>6)&3 == 3 { //means 11XXXXXX
+			offset := int16(data[idx])&63<<8 | int16(data[idx+1]) // data[idx]&63 gives all bits except first two, left shift by 8 to make space for next 8 bits
+			//the offset is from the start of message, 0 pointing to ID of header. So we haev to add 12 to it to get it from start of data.
+			offset = offset + 12
+			qName := getQName(data, int(offset))
+			q := initQuestion()
+			q.setTestValues()
+			q.qName = qName
+			ques = append(ques, *q)
+			idx = idx + 6 //skip the next byte, and then next four bytes for TYPE and CLASS
+			if len(data) <= idx {
+				break
+			}
+		}
+		if (data[idx]>>6)&3 == 0 { //means 00XXXXXX
+			qName := getQName(data, idx)
+			q := initQuestion()
+			q.setTestValues()
+			q.qName = qName
+			ques = append(ques, *q)
+			idx = idx + len(qName) + 4
+		}
+	}
+	return ques
+}
+
+func cookAnswers(questionSlice []question) []answer {
+	answerSlice := make([]answer, 0)
+	for _, q := range questionSlice {
+		a := initAnswer()
+		a.setTestValues()
+		a.aName = q.qName
+		answerSlice = append(answerSlice, *a)
+	}
+	return answerSlice
+}
+
 func main() {
 	// labelize("google.com")
 	udpAddr, err := net.ResolveUDPAddr("udp", "127.0.0.1:2053")
@@ -246,7 +298,7 @@ func main() {
 
 		receivedData := buf[:size]
 		receivedHeader := parseHeader(receivedData)
-		receivedQuestion := parseQuestion(receivedData)
+		receivedQuestion := receivedData[12:]
 		fmt.Printf("Received %d bytes from %s: %08b\n", size, source, receivedData)
 
 		// Create an empty response
@@ -255,17 +307,22 @@ func main() {
 		hdr.id = receivedHeader.id
 		setHeaderResponse(hdr, receivedHeader)
 
-		ques := initQuestion()
-		ques.setTestValues()
-		setQuestionResponse(ques, receivedQuestion)
+		questionSlice := parseQuestions(receivedQuestion)
+		binary.BigEndian.PutUint16(hdr.qdCount, uint16(len(questionSlice)))
+		binary.BigEndian.PutUint16(hdr.anCount, uint16(len(questionSlice)))
 
-		ans := initAnswer()
-		ans.setTestValues()
-		setAnswerResponse(ans, receivedQuestion)
+		answerSlice := cookAnswers(questionSlice)
 
 		response := hdr.convertByte()
-		response = append(response, ques.convertByte()...)
-		response = append(response, ans.convertByte()...)
+		// response = append(response, ques.convertByte()...)
+		for _, q := range questionSlice {
+			response = append(response, q.convertByte()...)
+		}
+		for _, a := range answerSlice {
+			response = append(response, a.convertByte()...)
+
+		}
+		// response = append(response, ans.convertByte()...)
 		fmt.Printf("%08b\n", response)
 
 		_, err = udpConn.WriteToUDP(response, source)
