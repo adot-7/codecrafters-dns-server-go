@@ -236,6 +236,7 @@ func parseQuestions(data []byte) []question {
 	idx := 0
 	for {
 		if (data[idx]>>6)&3 == 3 { //means 11XXXXXX
+			fmt.Printf("POINTER DETECTED:%08b at index: %d\n", data[idx], idx)
 			offset := int16(data[idx])&63<<8 | int16(data[idx+1]) // data[idx]&63 gives all bits except first two, left shift by 8 to make space for next 8 bits
 			//the offset is from the start of message, 0 pointing to ID of header. So we haev to add 12 to it to get it from start of data.
 			offset = offset + 12
@@ -244,17 +245,21 @@ func parseQuestions(data []byte) []question {
 			q.setTestValues()
 			q.qName = qName
 			ques = append(ques, *q)
+			fmt.Printf("Appended Q:%08b\n", q)
+
 			idx = idx + 6 //skip the next byte, and then next four bytes for TYPE and CLASS
 			if len(data) <= idx {
 				break
 			}
 		}
 		if (data[idx]>>6)&3 == 0 { //means 00XXXXXX
+			fmt.Printf("NO PTR DETECTED:%08b at index: %d\n", data[idx], idx)
 			qName := getQName(data, idx)
 			q := initQuestion()
 			q.setTestValues()
 			q.qName = qName
 			ques = append(ques, *q)
+			fmt.Printf("Appended Q:%08b\n", q)
 			idx = idx + len(qName) + 4
 			if len(data) <= idx {
 				break
@@ -303,6 +308,7 @@ func main() {
 		receivedHeader := parseHeader(receivedData)
 		receivedQuestion := receivedData[12:]
 		fmt.Printf("Received %d bytes from %s: %08b\n", size, source, receivedData)
+		fmt.Printf("Question: %08b\n", receivedQuestion)
 
 		// Create an empty response
 		hdr := initHeader()
