@@ -453,7 +453,7 @@ func main() {
 		}
 		// response = append(response, ans.convertByte()...)
 		fmt.Printf("%v\n", response)
-		fmt.Printf("RESPONSE FINAL NO RESOLVER: %v\n", response)
+		// fmt.Printf("RESPONSE FINAL NO RESOLVER: %v\n", response)
 		_, err = udpConn.WriteToUDP(response, source)
 		if err != nil {
 			fmt.Println("Failed to send response:", err)
