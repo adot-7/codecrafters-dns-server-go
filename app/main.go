@@ -424,7 +424,7 @@ func main() {
 				response = append(response, q.convertByte()...)
 			}
 			response = append(response, fResponse...)
-			fmt.Printf("RESPONSE FINAL: %v\n", response)
+			// fmt.Printf("RESPONSE FINAL: %v\n", response)
 			_, err = udpConn.WriteToUDP(response, source)
 			if err != nil {
 				fmt.Println("Failed to send response:", err)
