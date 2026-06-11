@@ -232,41 +232,74 @@ func getQName(data []byte, offset int) []byte {
 }
 
 func parseQuestions(data []byte) []question {
+	// for {
+	// 	if (data[idx]>>6)&3 == 3 { //means 11XXXXXX
+	// 		fmt.Printf("POINTER DETECTED:%v at index: %d\n", data[idx], idx)
+	// 		offset := int(data[idx])&63<<8 | int(data[idx+1]) // data[idx]&63 gives all bits except first two, left shift by 8 to make space for next 8 bits
+	// 		//the offset is from the start of message, 0 pointing to ID of header. So we haev to add 12 to it to get it from start of data.
+	// 		offset = offset - 12
+	// 		qName := getQName(data, offset)
+	// 		q := initQuestion()
+	// 		q.setTestValues()
+	// 		q.qName = qName
+	// 		ques = append(ques, *q)
+	// 		fmt.Printf("Appended Q:%v\n", q)
+	// 		idx = idx + 6 //skip the next byte, and then next four bytes for TYPE and CLASS
+	// 		if len(data) <= idx {
+	// 			break
+	// 		}
+	// 	}
+	// 	if (data[idx]>>6)&3 == 0 { //means 00XXXXXX
+	// 		fmt.Printf("NO PTR DETECTED:%v at index: %d\n", data[idx], idx)
+	// 		qName := getQName(data, idx)
+	// 		q := initQuestion()
+	// 		q.setTestValues()
+	// 		q.qName = qName
+	// 		ques = append(ques, *q)
+	// 		fmt.Printf("Appended Q:%v\n", q)
+	// 		idx = idx + len(qName) + 4
+	// 		if len(data) <= idx {
+	// 			break
+	// 		}
+	// 	}
+	// }
 	ques := make([]question, 0)
 	idx := 0
+	var buf bytes.Buffer
 	for {
+		if len(data) <= idx {
+			break
+		}
 		if (data[idx]>>6)&3 == 3 { //means 11XXXXXX
 			fmt.Printf("POINTER DETECTED:%v at index: %d\n", data[idx], idx)
 			offset := int(data[idx])&63<<8 | int(data[idx+1]) // data[idx]&63 gives all bits except first two, left shift by 8 to make space for next 8 bits
 			//the offset is from the start of message, 0 pointing to ID of header. So we haev to add 12 to it to get it from start of data.
 			offset = offset - 12
-			qName := getQName(data, offset)
-			q := initQuestion()
-			q.setTestValues()
-			q.qName = qName
-			ques = append(ques, *q)
-			fmt.Printf("Appended Q:%v\n", q)
-
-			idx = idx + 6 //skip the next byte, and then next four bytes for TYPE and CLASS
-			if len(data) <= idx {
-				break
-			}
+			label := extractLabel(data, offset)
+			buf.Write(label)
+			idx = idx + 2 // since the offset is 14 bits and the first two bits were pointer indicator, 16 bits = 2 bytes
 		}
-		if (data[idx]>>6)&3 == 0 { //means 00XXXXXX
-			fmt.Printf("NO PTR DETECTED:%v at index: %d\n", data[idx], idx)
-			qName := getQName(data, idx)
+		if data[idx] == 0 {
+			qName := buf.Bytes()
+			buf.Reset()
+			qName = append(qName, data[idx])
 			q := initQuestion()
-			q.setTestValues()
+			// q.setTestValues()
 			q.qName = qName
+			q.qType = data[idx+1 : idx+3]
+			q.qClass = data[idx+3 : idx+5]
 			ques = append(ques, *q)
-			fmt.Printf("Appended Q:%v\n", q)
-			idx = idx + len(qName) + 4
-			if len(data) <= idx {
-				break
-			}
+			idx = idx + 5
 		}
+		label := extractLabel(data, idx)
+		buf.Write(label)
 	}
 	return ques
+}
+
+func extractLabel(data []byte, offset int) []byte {
+	l := data[offset]
+	return data[offset : l+1]
 }
 
 func cookAnswers(questionSlice []question) []answer {
