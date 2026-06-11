@@ -369,7 +369,7 @@ func main() {
 			var answer []byte
 			binary.BigEndian.PutUint16(hdr.qdCount, 1)
 			query := hdr.convertByte()
-			for i := range hdr.qdCount {
+			for i := range binary.BigEndian.Uint16(hdr.qdCount) {
 				query = append(query, questionSlice[i].convertByte()...)
 				resAddr, err := net.ResolveUDPAddr("udp", *resolver)
 				if err != nil {
