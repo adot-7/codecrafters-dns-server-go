@@ -356,57 +356,57 @@ func main() {
 		fmt.Printf("Received %d bytes from %s: %v\n", size, source, receivedData)
 		fmt.Printf("Question bytes: %d\n", len(receivedQuestion))
 		questionSlice := parseQuestions(receivedQuestion)
+		fmt.Printf("Parsed Questions: %d\n", questionSlice)
+		if *resolver != "" {
+			binary.BigEndian.PutUint16(receivedHeader.qdCount, 1)
+			fmt.Println("Resolver:", *resolver)
+			resCon, _ := net.Dial("udp", *resolver)
+			defer resCon.Close()
+			if err != nil {
+				fmt.Println("Failed to resolve UDP address:", err)
+				return
+			}
+			answerBuf := make([]byte, 1024)
+			for i := range len(questionSlice) {
+				query := receivedHeader.convertByte()
 
-		// if *resolver != "" {
-		// 	binary.BigEndian.PutUint16(receivedHeader.qdCount, 1)
-		// 	fmt.Println("Resolver:", *resolver)
-		// 	resCon, _ := net.Dial("udp", *resolver)
-		// 	defer resCon.Close()
-		// 	if err != nil {
-		// 		fmt.Println("Failed to resolve UDP address:", err)
-		// 		return
-		// 	}
-		// 	answerBuf := make([]byte, 1024)
-		// 	for i := range len(questionSlice) {
-		// 		query := receivedHeader.convertByte()
+				query = append(query, questionSlice[i].convertByte()...)
+				_, err := resCon.Write(query)
+				if err != nil {
+					fmt.Println("Failed to send query:", err)
+					return
+				}
+				sz, err := resCon.Read(answerBuf)
+				if err != nil {
+					fmt.Println("Failed to read response from resolver:", err)
+					return
+				}
+				fmt.Println("Initial Response:", answerBuf[:sz])
+				answerBuf = answerBuf[:sz]
+				if len(answerBuf) > len(query) {
+					answerBuf = answerBuf[len(query):]
+				}
 
-		// 		query = append(query, questionSlice[i].convertByte()...)
-		// 		_, err := resCon.Write(query)
-		// 		if err != nil {
-		// 			fmt.Println("Failed to send query:", err)
-		// 			return
-		// 		}
-		// 		sz, err := resCon.Read(answerBuf)
-		// 		if err != nil {
-		// 			fmt.Println("Failed to read response from resolver:", err)
-		// 			return
-		// 		}
-		// 		fmt.Println("Initial Response:", answerBuf[:sz])
-		// 		answerBuf = answerBuf[:sz]
-		// 		if len(answerBuf) > len(query) {
-		// 			answerBuf = answerBuf[len(query):]
-		// 		}
-
-		// 		fmt.Println("Cumulative Response:", answerBuf)
-		// 	}
-		// 	hdr := initHeader()
-		// 	hdr.setTestValues()
-		// 	hdr.id = receivedHeader.id
-		// 	setHeaderResponse(hdr, receivedHeader)
-		// 	binary.BigEndian.PutUint16(hdr.qdCount, uint16(len(questionSlice)))
-		// 	binary.BigEndian.PutUint16(hdr.anCount, uint16(len(questionSlice)))
-		// 	response := hdr.convertByte()
-		// 	for _, q := range questionSlice {
-		// 		response = append(response, q.convertByte()...)
-		// 	}
-		// 	response = append(response, answerBuf...)
-		// 	fmt.Printf("RESPONSE FINAL: %v\n", response)
-		// 	_, err = udpConn.WriteToUDP(response, source)
-		// 	if err != nil {
-		// 		fmt.Println("Failed to send response:", err)
-		// 	}
-		// 	continue
-		// }
+				fmt.Println("Cumulative Response:", answerBuf)
+			}
+			hdr := initHeader()
+			hdr.setTestValues()
+			hdr.id = receivedHeader.id
+			setHeaderResponse(hdr, receivedHeader)
+			binary.BigEndian.PutUint16(hdr.qdCount, uint16(len(questionSlice)))
+			binary.BigEndian.PutUint16(hdr.anCount, uint16(len(questionSlice)))
+			response := hdr.convertByte()
+			for _, q := range questionSlice {
+				response = append(response, q.convertByte()...)
+			}
+			response = append(response, answerBuf...)
+			fmt.Printf("RESPONSE FINAL: %v\n", response)
+			_, err = udpConn.WriteToUDP(response, source)
+			if err != nil {
+				fmt.Println("Failed to send response:", err)
+			}
+			continue
+		}
 
 		// Create an empty response
 		hdr := initHeader()
