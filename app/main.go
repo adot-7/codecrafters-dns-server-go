@@ -216,9 +216,10 @@ func main() {
 			break
 		}
 
-		receivedData := buf[:size]
-		fmt.Printf("Received %d bytes from %s: %v\n", size, source, receivedData)
-		receivedHeader := parseResponseHeader(receivedData)
+		receivedData := string(buf[:size])
+		receivedHeader := parseResponseHeader([]byte(receivedData))
+		fmt.Printf("Received %d bytes from %s: %s\n", size, source, receivedData)
+
 		// Create an empty response
 		hdr := initHeader()
 		hdr.setTestValues()
@@ -231,7 +232,7 @@ func main() {
 		response := hdr.convertByte()
 		response = append(response, ques.convertByte()...)
 		response = append(response, ans.convertByte()...)
-		fmt.Printf("%v\n", response)
+		// fmt.Printf("%v\n", response)
 
 		_, err = udpConn.WriteToUDP(response, source)
 		if err != nil {
