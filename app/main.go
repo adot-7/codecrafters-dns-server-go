@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/binary"
+	"flag"
 	"fmt"
 	"net"
 )
@@ -324,6 +325,8 @@ func cookAnswers(questionSlice []question) []answer {
 
 func main() {
 	// labelize("google.com")
+	resolver := flag.String("resolver", "", "upstream resolver")
+	flag.Parse()
 	udpAddr, err := net.ResolveUDPAddr("udp", "127.0.0.1:2053")
 	if err != nil {
 		fmt.Println("Failed to resolve UDP address:", err)
@@ -361,8 +364,34 @@ func main() {
 		questionSlice := parseQuestions(receivedQuestion)
 		binary.BigEndian.PutUint16(hdr.qdCount, uint16(len(questionSlice)))
 		binary.BigEndian.PutUint16(hdr.anCount, uint16(len(questionSlice)))
-
 		answerSlice := cookAnswers(questionSlice)
+		if *resolver != "" {
+			var answer []byte
+			binary.BigEndian.PutUint16(hdr.qdCount, 1)
+			query := hdr.convertByte()
+			for i := range hdr.qdCount {
+				query = append(query, questionSlice[i].convertByte()...)
+				resAddr, err := net.ResolveUDPAddr("udp", *resolver)
+				if err != nil {
+					fmt.Println("Failed to resolve UDP address:", err)
+					return
+				}
+				udpConn.WriteToUDP(query, resAddr)
+				buf := make([]byte, 512)
+				_, _, err = udpConn.ReadFromUDP(buf)
+				if err != nil {
+					fmt.Println("Error receiving data:", err)
+					break
+				}
+				answer = append(answer, buf...)
+			}
+			query = append(query, answer...)
+			_, err = udpConn.WriteToUDP(query, source)
+			if err != nil {
+				fmt.Println("Failed to send response:", err)
+			}
+			continue
+		}
 
 		response := hdr.convertByte()
 		// response = append(response, ques.convertByte()...)
