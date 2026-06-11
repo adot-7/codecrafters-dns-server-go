@@ -197,7 +197,7 @@ func setHeaderResponse(hdr *header, receivedHdr *header) {
 	} else {
 		hdr.headerFlags[1] = hdr.headerFlags[1] & 4
 	}
-	fmt.Printf("our header flags(second byte):%08b\n", hdr.headerFlags[1])
+	fmt.Printf("our updated header flags(second byte):%08b\n", hdr.headerFlags[1])
 	opcodeRD := opcode | rd
 	fmt.Printf("OPCODE + RD:%08b\n", opcodeRD)
 	opcodeRD = opcodeRD | 128
