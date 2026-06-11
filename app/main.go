@@ -185,14 +185,23 @@ func setHeaderResponse(hdr *header, receivedHdr *header) {
 		headerFlags[1] & 100 = 100 (4: not implemented)
 
 	*/
+	fmt.Printf("received flags[first byte] of header: %v\n", receivedHdr.headerFlags[0])
 	opcode := (receivedHdr.headerFlags[0] >> 3) & 15
+	fmt.Printf("OPCODE:%v\n", opcode)
 	rd := receivedHdr.headerFlags[0] & 1
+	fmt.Printf("RD:%v\n", rd)
 	opcode = opcode << 3
+	fmt.Printf("OPCODE SHIFTED:%v\n", opcode)
 	if opcode == 0 {
 		hdr.headerFlags[1] = 0
+	} else {
+		hdr.headerFlags[1] = hdr.headerFlags[1] & 1
 	}
+	fmt.Printf("our header flags(second byte):%v\n", hdr.headerFlags[1])
 	opcodeRD := opcode | rd
+	fmt.Printf("OPCODE + RD:%v\n", opcodeRD)
 	opcodeRD = opcodeRD | 128
+	fmt.Printf("OPCODE + RD | 128:%v\n", opcodeRD)
 	hdr.headerFlags[0] = opcodeRD
 }
 func main() {
@@ -219,9 +228,9 @@ func main() {
 			break
 		}
 
-		receivedData := string(buf[:size])
-		receivedHeader := parseResponseHeader([]byte(receivedData))
-		fmt.Printf("Received %d bytes from %s: %s\n", size, source, receivedData)
+		receivedData := buf[:size]
+		receivedHeader := parseResponseHeader(receivedData)
+		fmt.Printf("Received %d bytes from %s: %v\n", size, source, receivedData)
 
 		// Create an empty response
 		hdr := initHeader()
@@ -235,7 +244,7 @@ func main() {
 		response := hdr.convertByte()
 		response = append(response, ques.convertByte()...)
 		response = append(response, ans.convertByte()...)
-		// fmt.Printf("%v\n", response)
+		fmt.Printf("%v\n", response)
 
 		_, err = udpConn.WriteToUDP(response, source)
 		if err != nil {
