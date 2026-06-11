@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/binary"
 	"fmt"
 	"net"
@@ -15,6 +16,43 @@ type header struct { // byte is same as uint8
 	arCount     []byte //16 bits, number of additional entries
 }
 
+type question struct {
+	qName []byte //sequence of labels:
+	// each label = <len:1byte><content:xbytes>, <len> tells how many subsequent bytes are to be read as content
+	// google.com => <6><google><3><com><0>. ALWAYS ends with a null byte
+	qType  []byte //2 byte code which specifies the type of the query. 1 for "A" record
+	qClass []byte //2 byte code which specifies the class of the query. 1 for "INTERNET"
+}
+
+func isLetter(b byte) bool {
+	return (b >= 'A' && b <= 'Z') || (b >= 'a' && b <= 'z')
+}
+
+func labelize(domainName string) []byte {
+	result := make([]byte, 0)
+	var buf bytes.Buffer
+	// fmt.Printf("Current: %v\n", []byte(domainName))
+	for _, ch := range []byte(domainName) {
+		if !isLetter(ch) {
+			l := buf.Len()
+			result = append(result, byte(l))
+			result = append(result, buf.Bytes()...)
+			buf.Reset()
+			// fmt.Printf("Current: %v\n", result)
+			continue
+		}
+		buf.WriteByte(ch)
+	}
+	//flush leftover bytes
+	l := buf.Len()
+	result = append(result, byte(l))
+	result = append(result, buf.Bytes()...)
+	//append null byte at the end
+	result = append(result, byte(0))
+	fmt.Printf("Final QNAME: %v\n", result)
+	return result
+}
+
 func initHeader() *header {
 	return &header{
 		id:          make([]byte, 2),
@@ -23,6 +61,14 @@ func initHeader() *header {
 		anCount:     make([]byte, 2),
 		nsCount:     make([]byte, 2),
 		arCount:     make([]byte, 2),
+	}
+}
+
+func initQuestion() *question {
+	return &question{
+		qName:  make([]byte, 0),
+		qType:  make([]byte, 2),
+		qClass: make([]byte, 2),
 	}
 }
 
@@ -42,6 +88,13 @@ func (head *header) setTestValues() {
 	binary.BigEndian.PutUint16(head.arCount, 0)
 }
 
+func (q *question) setTestValues() {
+	q.qName = append(q.qName, labelize("codecrafters.io")...)
+	binary.BigEndian.PutUint16(q.qType, 1)  // 1 for "A" record
+	binary.BigEndian.PutUint16(q.qClass, 1) // 1 for "INTERNET"
+
+}
+
 func (head *header) convertByte() []byte {
 	// make([]byte,x) actually creates a byte slice of prefilled zero values for x elements.
 	// doing append on make([]byte,x) will actually append AFTER those x times zero values.
@@ -55,8 +108,15 @@ func (head *header) convertByte() []byte {
 	tmp = append(tmp, head.arCount...)
 	return tmp
 }
-
+func (q *question) convertByte() []byte {
+	tmp := make([]byte, 0)
+	tmp = append(tmp, q.qName...)
+	tmp = append(tmp, q.qType...)
+	tmp = append(tmp, q.qClass...)
+	return tmp
+}
 func main() {
+	// labelize("google.com")
 	udpAddr, err := net.ResolveUDPAddr("udp", "127.0.0.1:2053")
 	if err != nil {
 		fmt.Println("Failed to resolve UDP address:", err)
@@ -83,10 +143,12 @@ func main() {
 		fmt.Printf("Received %d bytes from %s: %s\n", size, source, receivedData)
 
 		// Create an empty response
-		res := initHeader()
-		res.setTestValues()
-		fmt.Printf("%v\n", res)
-		response := res.convertByte()
+		hdr := initHeader()
+		hdr.setTestValues()
+		ques := initQuestion()
+		ques.setTestValues()
+		response := hdr.convertByte()
+		response = append(response, ques.convertByte()...)
 		fmt.Printf("%v\n", response)
 
 		_, err = udpConn.WriteToUDP(response, source)
