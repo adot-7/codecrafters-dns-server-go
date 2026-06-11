@@ -23,6 +23,14 @@ type question struct {
 	qType  []byte //2 byte code which specifies the type of the query. 1 for "A" record
 	qClass []byte //2 byte code which specifies the class of the query. 1 for "INTERNET"
 }
+type answer struct {
+	aName    []byte //size: variable: same as qName for answer
+	aType    []byte //size: 2 bytes: same as qType for answer
+	aClass   []byte //size: 2 bytes: same as qType for answer
+	ttl      []byte //size: 4 bytes: time(in seconds) that the record can be cached before having to be requested again. SOA's have it as 0. also situations when data is ephemeral
+	rdLength []byte //size: 2 bytes: length of rData field
+	rData    []byte //size: variable: the record. depends of type and class. for "A" type and "INTERNET" class, record is 4 byte ipv4 addr.
+}
 
 func isLetter(b byte) bool {
 	return (b >= 'A' && b <= 'Z') || (b >= 'a' && b <= 'z')
@@ -72,6 +80,17 @@ func initQuestion() *question {
 	}
 }
 
+func initAnswer() *answer {
+	return &answer{
+		aName:    make([]byte, 0),
+		aType:    make([]byte, 2),
+		aClass:   make([]byte, 2),
+		ttl:      make([]byte, 4),
+		rdLength: make([]byte, 2),
+		rData:    make([]byte, 0),
+	}
+}
+
 func (head *header) setTestValues() {
 	// id: 1234
 	// flags size: 1|4|1|1|1|1|3|4
@@ -83,7 +102,7 @@ func (head *header) setTestValues() {
 	binary.BigEndian.PutUint16(head.id, 1234)
 	binary.BigEndian.PutUint16(head.headerFlags, 32768)
 	binary.BigEndian.PutUint16(head.qdCount, 1)
-	binary.BigEndian.PutUint16(head.anCount, 0)
+	binary.BigEndian.PutUint16(head.anCount, 1)
 	binary.BigEndian.PutUint16(head.nsCount, 0)
 	binary.BigEndian.PutUint16(head.arCount, 0)
 }
@@ -93,6 +112,15 @@ func (q *question) setTestValues() {
 	binary.BigEndian.PutUint16(q.qType, 1)  // 1 for "A" record
 	binary.BigEndian.PutUint16(q.qClass, 1) // 1 for "INTERNET"
 
+}
+
+func (a *answer) setTestValues() {
+	a.aName = append(a.aName, labelize("codecrafters.io")...)
+	binary.BigEndian.AppendUint16(a.aType, 1)
+	binary.BigEndian.AppendUint16(a.aClass, 1)
+	binary.BigEndian.AppendUint16(a.ttl, 69)
+	binary.BigEndian.AppendUint16(a.rdLength, 4)
+	a.rData = append(a.rData, []byte("8888")...)
 }
 
 func (head *header) convertByte() []byte {
@@ -113,6 +141,17 @@ func (q *question) convertByte() []byte {
 	tmp = append(tmp, q.qName...)
 	tmp = append(tmp, q.qType...)
 	tmp = append(tmp, q.qClass...)
+	return tmp
+}
+
+func (a *answer) convertByte() []byte {
+	tmp := make([]byte, 0)
+	tmp = append(tmp, a.aName...)
+	tmp = append(tmp, a.aType...)
+	tmp = append(tmp, a.aClass...)
+	tmp = append(tmp, a.ttl...)
+	tmp = append(tmp, a.rdLength...)
+	tmp = append(tmp, a.rData...)
 	return tmp
 }
 func main() {
@@ -147,8 +186,11 @@ func main() {
 		hdr.setTestValues()
 		ques := initQuestion()
 		ques.setTestValues()
+		ans := initAnswer()
+		ans.setTestValues()
 		response := hdr.convertByte()
 		response = append(response, ques.convertByte()...)
+		response = append(response, ans.convertByte()...)
 		// fmt.Printf("%v\n", response)
 
 		_, err = udpConn.WriteToUDP(response, source)
