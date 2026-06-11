@@ -157,7 +157,7 @@ func (a *answer) convertByte() []byte {
 	return tmp
 }
 
-func parseResponseHeader(data []byte) *header {
+func parseHeader(data []byte) *header {
 	return &header{
 		id:          data[:2],
 		headerFlags: data[2:4],
@@ -165,6 +165,13 @@ func parseResponseHeader(data []byte) *header {
 		anCount:     data[6:8],
 		nsCount:     data[8:10],
 		arCount:     data[10:12],
+	}
+}
+func parseQuestion(data []byte) *question {
+	return &question{
+		qName:  data[12 : len(data)-4], // first 12 bytes is header, last 4 bytes is qType and qClass
+		qType:  data[len(data)-4 : len(data)-2],
+		qClass: data[len(data)-2:],
 	}
 }
 
@@ -204,6 +211,15 @@ func setHeaderResponse(hdr *header, receivedHdr *header) {
 	fmt.Printf("OPCODE + RD | 128:%08b\n", opcodeRD)
 	hdr.headerFlags[0] = opcodeRD
 }
+
+func setQuestionResponse(q *question, receivedQuestion *question) {
+	q.qName = receivedQuestion.qName
+}
+
+func setAnswerResponse(a *answer, receivedQuestion *question) {
+	a.aName = receivedQuestion.qName
+}
+
 func main() {
 	// labelize("google.com")
 	udpAddr, err := net.ResolveUDPAddr("udp", "127.0.0.1:2053")
@@ -229,7 +245,8 @@ func main() {
 		}
 
 		receivedData := buf[:size]
-		receivedHeader := parseResponseHeader(receivedData)
+		receivedHeader := parseHeader(receivedData)
+		receivedQuestion := parseQuestion(receivedData)
 		fmt.Printf("Received %d bytes from %s: %08b\n", size, source, receivedData)
 
 		// Create an empty response
@@ -237,10 +254,15 @@ func main() {
 		hdr.setTestValues()
 		hdr.id = receivedHeader.id
 		setHeaderResponse(hdr, receivedHeader)
+
 		ques := initQuestion()
 		ques.setTestValues()
+		setQuestionResponse(ques, receivedQuestion)
+
 		ans := initAnswer()
 		ans.setTestValues()
+		setAnswerResponse(ans, receivedQuestion)
+
 		response := hdr.convertByte()
 		response = append(response, ques.convertByte()...)
 		response = append(response, ans.convertByte()...)
