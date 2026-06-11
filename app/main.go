@@ -194,23 +194,23 @@ func setHeaderResponse(hdr *header, receivedHdr *header) {
 		headerFlags[1] & 100 = 100 (4: not implemented)
 
 	*/
-	// fmt.Printf("received flags[first byte] of header: %08b\n", receivedHdr.headerFlags[0])
+	// fmt.Printf("received flags[first byte] of header: %v\n", receivedHdr.headerFlags[0])
 	opcode := (receivedHdr.headerFlags[0] >> 3) & 15
-	// fmt.Printf("OPCODE:%08b\n", opcode)
+	// fmt.Printf("OPCODE:%v\n", opcode)
 	rd := receivedHdr.headerFlags[0] & 1
-	// fmt.Printf("RD:%08b\n", rd)
+	// fmt.Printf("RD:%v\n", rd)
 	opcode = opcode << 3
-	// fmt.Printf("OPCODE SHIFTED:%08b\n", opcode)
+	// fmt.Printf("OPCODE SHIFTED:%v\n", opcode)
 	if opcode == 0 {
 		hdr.headerFlags[1] = 0
 	} else {
 		hdr.headerFlags[1] = hdr.headerFlags[1] | 4
 	}
-	// fmt.Printf("our updated header flags(second byte):%08b\n", hdr.headerFlags[1])
+	// fmt.Printf("our updated header flags(second byte):%v\n", hdr.headerFlags[1])
 	opcodeRD := opcode | rd
-	// fmt.Printf("OPCODE + RD:%08b\n", opcodeRD)
+	// fmt.Printf("OPCODE + RD:%v\n", opcodeRD)
 	opcodeRD = opcodeRD | 128
-	// fmt.Printf("OPCODE + RD | 128:%08b\n", opcodeRD)
+	// fmt.Printf("OPCODE + RD | 128:%v\n", opcodeRD)
 	hdr.headerFlags[0] = opcodeRD
 }
 
@@ -236,7 +236,7 @@ func parseQuestions(data []byte) []question {
 	idx := 0
 	for {
 		if (data[idx]>>6)&3 == 3 { //means 11XXXXXX
-			fmt.Printf("POINTER DETECTED:%08b at index: %d\n", data[idx], idx)
+			fmt.Printf("POINTER DETECTED:%v at index: %d\n", data[idx], idx)
 			offset := int(data[idx])&63<<8 | int(data[idx+1]) // data[idx]&63 gives all bits except first two, left shift by 8 to make space for next 8 bits
 			//the offset is from the start of message, 0 pointing to ID of header. So we haev to add 12 to it to get it from start of data.
 			offset = offset - 12
@@ -245,7 +245,7 @@ func parseQuestions(data []byte) []question {
 			q.setTestValues()
 			q.qName = qName
 			ques = append(ques, *q)
-			fmt.Printf("Appended Q:%08b\n", q)
+			fmt.Printf("Appended Q:%v\n", q)
 
 			idx = idx + 6 //skip the next byte, and then next four bytes for TYPE and CLASS
 			if len(data) <= idx {
@@ -253,13 +253,13 @@ func parseQuestions(data []byte) []question {
 			}
 		}
 		if (data[idx]>>6)&3 == 0 { //means 00XXXXXX
-			fmt.Printf("NO PTR DETECTED:%08b at index: %d\n", data[idx], idx)
+			fmt.Printf("NO PTR DETECTED:%v at index: %d\n", data[idx], idx)
 			qName := getQName(data, idx)
 			q := initQuestion()
 			q.setTestValues()
 			q.qName = qName
 			ques = append(ques, *q)
-			fmt.Printf("Appended Q:%08b\n", q)
+			fmt.Printf("Appended Q:%v\n", q)
 			idx = idx + len(qName) + 4
 			if len(data) <= idx {
 				break
@@ -276,7 +276,7 @@ func cookAnswers(questionSlice []question) []answer {
 		a.setTestValues()
 		a.aName = q.qName
 		answerSlice = append(answerSlice, *a)
-		fmt.Printf("Appended A:%08b\n", a)
+		fmt.Printf("Appended A:%v\n", a)
 	}
 	return answerSlice
 }
