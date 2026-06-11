@@ -395,6 +395,7 @@ func main() {
 					return
 				}
 				fmt.Println("Initial Response from resolver:", answerBuf[:sz])
+				answerBuf = answerBuf[:sz]
 				if len(answerBuf) > len(query) {
 					answerBuf = answerBuf[len(query):]
 				}
@@ -402,11 +403,11 @@ func main() {
 
 				// answerBuf[]
 
-				// fmt.Println("Current iteration answer only:", answerBuf)
+				fmt.Println("Current iteration answer only:", answerBuf)
 				answerBuf = make([]byte, 512)
 			}
 			if len(fResponse) == 12 {
-				// fmt.Printf("RESPONSE FINAL: %v\n", fResponse[:12])
+				fmt.Printf("RESPONSE FINAL: %v\n", fResponse[:12])
 				_, err = udpConn.WriteToUDP(fResponse[:12], source)
 				if err != nil {
 					fmt.Println("Failed to send response:", err)
@@ -453,7 +454,7 @@ func main() {
 		}
 		// response = append(response, ans.convertByte()...)
 		fmt.Printf("%v\n", response)
-		// fmt.Printf("RESPONSE FINAL NO RESOLVER: %v\n", response)
+		fmt.Printf("RESPONSE FINAL NO RESOLVER: %v\n", response)
 		_, err = udpConn.WriteToUDP(response, source)
 		if err != nil {
 			fmt.Println("Failed to send response:", err)
