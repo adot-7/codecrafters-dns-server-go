@@ -381,13 +381,13 @@ func main() {
 					fmt.Println("Failed to read response from resolver:", err)
 					return
 				}
-				fmt.Println("Initial Response:", answerBuf[:sz])
+				fmt.Println("Initial Response from resolver:", answerBuf[:sz])
 				answerBuf = answerBuf[:sz]
 				if len(answerBuf) > len(query) {
 					answerBuf = answerBuf[len(query):]
 				}
 
-				fmt.Println("Cumulative Response:", answerBuf)
+				fmt.Println("Current iteration answer only:", answerBuf)
 			}
 			hdr := initHeader()
 			hdr.setTestValues()
