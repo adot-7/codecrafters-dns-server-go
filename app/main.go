@@ -327,6 +327,7 @@ func main() {
 	// labelize("google.com")
 	resolver := flag.String("resolver", "", "upstream resolver")
 	flag.Parse()
+
 	udpAddr, err := net.ResolveUDPAddr("udp", "127.0.0.1:2053")
 	if err != nil {
 		fmt.Println("Failed to resolve UDP address:", err)
@@ -354,6 +355,51 @@ func main() {
 		receivedQuestion := receivedData[12:]
 		fmt.Printf("Received %d bytes from %s: %v\n", size, source, receivedData)
 		fmt.Printf("Question bytes: %d\n", len(receivedQuestion))
+		questionSlice := parseQuestions(receivedQuestion)
+
+		if *resolver != "" {
+			binary.BigEndian.PutUint16(receivedHeader.qdCount, 1)
+			fmt.Println("Resolver:", *resolver)
+			resCon, _ := net.Dial("udp", *resolver)
+			defer resCon.Close()
+			if err != nil {
+				fmt.Println("Failed to resolve UDP address:", err)
+				return
+			}
+			answerBuf := make([]byte, 512)
+			for i := range len(questionSlice) {
+				query := receivedHeader.convertByte()
+
+				query = append(query, questionSlice[i].convertByte()...)
+				_, err := resCon.Write(query)
+				if err != nil {
+					fmt.Println("Failed to send query:", err)
+					return
+				}
+				buf = make([]byte, 512)
+				_, err = resCon.Read(answerBuf)
+				if err != nil {
+					fmt.Println("Failed to read response from resolver:", err)
+					return
+				}
+				fmt.Println("Cumulative Response:", string(buf))
+			}
+			hdr := initHeader()
+			hdr.setTestValues()
+			hdr.id = receivedHeader.id
+			setHeaderResponse(hdr, receivedHeader)
+			response := hdr.convertByte()
+			for _, q := range questionSlice {
+				response = append(response, q.convertByte()...)
+			}
+			response = append(response, answerBuf...)
+			fmt.Printf("RESPONSE FINAL: %v\n", response)
+			_, err = udpConn.WriteToUDP(response, source)
+			if err != nil {
+				fmt.Println("Failed to send response:", err)
+			}
+			continue
+		}
 
 		// Create an empty response
 		hdr := initHeader()
@@ -361,57 +407,9 @@ func main() {
 		hdr.id = receivedHeader.id
 		setHeaderResponse(hdr, receivedHeader)
 
-		questionSlice := parseQuestions(receivedQuestion)
 		binary.BigEndian.PutUint16(hdr.qdCount, uint16(len(questionSlice)))
 		binary.BigEndian.PutUint16(hdr.anCount, uint16(len(questionSlice)))
 		answerSlice := cookAnswers(questionSlice)
-		if *resolver != "" {
-			fmt.Println("Resolver:", *resolver)
-			var answer []byte
-			for i := range binary.BigEndian.Uint16(hdr.qdCount) {
-				binary.BigEndian.PutUint16(hdr.qdCount, 1)
-				binary.BigEndian.PutUint16(hdr.anCount, 0)
-				query := hdr.convertByte()
-				query = append(query, questionSlice[i].convertByte()...)
-
-				resAddr, err := net.ResolveUDPAddr("udp", *resolver)
-				if err != nil {
-					fmt.Println("Failed to resolve UDP address:", err)
-					return
-				}
-				resCon, err := net.DialUDP("udp", nil, resAddr)
-				if err != nil {
-					fmt.Println("Failed to bind to address:", err)
-					return
-				}
-				defer resCon.Close()
-				_, err = resCon.Write(query)
-				if err != nil {
-					fmt.Println("Failed to send response:", err)
-				}
-				buf := make([]byte, 512)
-				sz, err := resCon.Read(buf)
-				if err != nil {
-					fmt.Println("Error receiving data:", err)
-					break
-				}
-				buf = buf[:sz]
-				fmt.Printf("Received %d bytes from resolver %s: %v\n", size, resAddr, buf)
-				answer = append(answer, buf...)
-			}
-			binary.BigEndian.PutUint16(hdr.qdCount, 2)
-			binary.BigEndian.PutUint16(hdr.anCount, 2)
-			res := hdr.convertByte()
-			for _, q := range questionSlice {
-				res = append(res, q.convertByte()...)
-			}
-			res = append(res, answer...)
-			_, err = udpConn.WriteToUDP(res, source)
-			if err != nil {
-				fmt.Println("Failed to send response:", err)
-			}
-			continue
-		}
 
 		response := hdr.convertByte()
 		// response = append(response, ques.convertByte()...)
