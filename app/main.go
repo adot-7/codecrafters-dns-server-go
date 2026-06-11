@@ -284,7 +284,7 @@ func parseQuestions(data []byte) []question {
 		if data[idx] == 0 {
 			// fmt.Printf("NULL DETECTED:%v at index: %d\n", data[idx], idx)
 
-			qName := buf.Bytes()
+			qName := append([]byte(nil), buf.Bytes()...)
 			buf.Reset()
 			qName = append(qName, data[idx])
 			q := initQuestion()
